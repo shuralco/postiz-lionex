@@ -85,7 +85,12 @@ services:
       MASTODON_CLIENT_SECRET: ''
 
       # === Misc
-      OPENAI_API_KEY: ''
+      # Placeholder, not a literal: Coolify only lets you edit variables declared as
+      # ${...}. Anything hardcoded here shows up greyed out in the UI, because its
+      # value lives in this file rather than in Coolify's variable store.
+      # Powers the Copilot agent, post autogeneration, and the generateImage/Video
+      # MCP tools. Safe to leave unset — those features simply stay inert.
+      OPENAI_API_KEY: '${OPENAI_API_KEY}'
       API_LIMIT: 30
       NX_ADD_PLUGINS: 'false'
     volumes:
