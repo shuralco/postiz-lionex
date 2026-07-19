@@ -201,7 +201,14 @@ services:
       - POSTGRES_USER=temporal
       - POSTGRES_PWD=${TEMPORAL_POSTGRES_PASSWORD}
       - POSTGRES_SEEDS=temporal-postgresql
-      - DYNAMIC_CONFIG_FILE_PATH=config/dynamicconfig/development-sql.yaml
+      # Points at the empty dynamicconfig the image already ships. Upstream mounts
+      # ./dynamicconfig here instead, but Coolify pre-creates the host directory for a
+      # bind mount and never populates it from the repo — so the mount shadowed the
+      # image's own config directory with an empty one and temporal died on every boot
+      # with "development-sql.yaml: no such file or directory". Upstream's file is also
+      # labelled "Dev setup only. Please don't turn this on in production" in its own
+      # comment, so the image default is the better choice here regardless.
+      - DYNAMIC_CONFIG_FILE_PATH=config/dynamicconfig/docker.yaml
       - ENABLE_ES=true
       - ES_SEEDS=temporal-elasticsearch
       - ES_VERSION=v7
@@ -212,11 +219,7 @@ services:
       timeout: 5s
       retries: 10
       start_period: 30s
-    # This bind mount is why the app must be deployed from a git repository rather
-    # than pasted compose: without a real working directory it resolves to nothing,
-    # temporal never becomes healthy, and postiz waits on it forever behind a 502.
-    volumes:
-      - ./dynamicconfig:/etc/temporal/config/dynamicconfig
+    # No dynamicconfig bind mount — see DYNAMIC_CONFIG_FILE_PATH above.
 
   # Kept for diagnostics — it replaces the deleted temporal-ui. Idle otherwise.
   #   docker compose exec temporal-admin-tools temporal workflow list
