@@ -30,7 +30,10 @@
 
 services:
   postiz:
-    image: ghcr.io/gitroomhq/postiz-app:v2.21.9
+    # LinkedIn-scope-trimmed overlay of ghcr.io/gitroomhq/postiz-app:v2.21.9.
+    # See Dockerfile.linkedin-patch — only the LinkedIn OAuth scopes differ, so a
+    # personal profile can be connected without the Community Management API.
+    image: ghcr.io/shuralco/postiz-app-linkedin:v2.21.9
     restart: always
     mem_limit: 2g
     environment:
