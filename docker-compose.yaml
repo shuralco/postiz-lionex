@@ -62,8 +62,8 @@ services:
       # Fill them in later; empty is fine and simply hides the provider in the UI.
       X_API_KEY: ''
       X_API_SECRET: ''
-      LINKEDIN_CLIENT_ID: ''
-      LINKEDIN_CLIENT_SECRET: ''
+      LINKEDIN_CLIENT_ID: '${LINKEDIN_CLIENT_ID}'
+      LINKEDIN_CLIENT_SECRET: '${LINKEDIN_CLIENT_SECRET}'
       FACEBOOK_APP_ID: ''
       FACEBOOK_APP_SECRET: ''
       THREADS_APP_ID: ''
