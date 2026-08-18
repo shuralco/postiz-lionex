@@ -1,0 +1,40 @@
+# Thin overlay on the official Postiz image that trims the LinkedIn OAuth scopes
+# down to what a self-serve LinkedIn app can actually grant (personal posting).
+#
+# Why this exists:
+#   Upstream's linkedin.provider requests 7 scopes, including three org scopes
+#   (rw_organization_admin, w_organization_social, r_organization_social) that
+#   require LinkedIn's Community Management API — a gated, review-only product —
+#   plus r_basicprofile (a legacy scope current self-serve apps don't get).
+#   A normal "Share on LinkedIn" + "Sign In with OpenID Connect" app can't be
+#   granted those, so checkScopes() rejects the OAuth callback and the UI shows
+#   "Could not add provider". Personal posting only needs w_member_social.
+#
+# What this does — edits the COMPILED linkedin.provider.js in place, no source
+# fork, no recompile:
+#   1. scopes  -> ['openid','profile','w_member_social']   (drop 4 ungrantable)
+#   2. /v2/me  -> /v2/userinfo   (v2/me needs r_basicprofile we no longer have;
+#                 userinfo returns 200 so the fetch never 403s / throws)
+#   3. username: vanityName -> vanityName || id   (userinfo has no vanityName,
+#                 so fall back to the OpenID subject id)
+#
+# Updating to a new Postiz release: bump BASE, rebuild, push. The RUN block
+# self-verifies and FAILS the build if the upstream scope block changed shape,
+# so a structural change upstream can never silently ship unpatched.
+
+ARG BASE=ghcr.io/gitroomhq/postiz-app:v2.21.9
+FROM ${BASE}
+
+RUN set -eu; \
+  files="/app/apps/backend/dist/libraries/nestjs-libraries/src/integrations/social/linkedin.provider.js \
+         /app/apps/orchestrator/dist/libraries/nestjs-libraries/src/integrations/social/linkedin.provider.js"; \
+  for f in $files; do \
+    test -f "$f" || { echo "PATCH FAIL: $f missing (upstream layout changed)"; exit 1; }; \
+    grep -q "rw_organization_admin" "$f" || { echo "PATCH FAIL: org scope absent in $f (already patched or shape changed)"; exit 1; }; \
+    sed -i "/'r_basicprofile',/d;/'rw_organization_admin',/d;/'w_organization_social',/d;/'r_organization_social',/d" "$f"; \
+    sed -i "s#https://api.linkedin.com/v2/me#https://api.linkedin.com/v2/userinfo#g" "$f"; \
+    sed -i "s/username: vanityName,/username: vanityName || id,/g" "$f"; \
+    ! grep -qE "r_basicprofile|rw_organization_admin|w_organization_social|r_organization_social" "$f" || { echo "PATCH FAIL: scope still present in $f"; exit 1; }; \
+    grep -q "'w_member_social'" "$f" || { echo "PATCH FAIL: w_member_social missing in $f"; exit 1; }; \
+    echo "patched OK: $f"; \
+  done
